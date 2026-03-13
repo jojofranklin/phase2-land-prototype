@@ -1,0 +1,23 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__claude_ai_Figma__get_variable_defs",
+      "mcp__claude_ai_Figma__get_design_context",
+      "Bash(npm create:*)",
+      "Bash(node --version && npm --version)",
+      "Bash(cd /Users/jojofranklin/projects/Phase2_Land/app && npm install 2>&1)",
+      "Bash(cd /Users/jojofranklin/projects/Phase2_Land/app && npm install -D tailwindcss@3 postcss autoprefixer 2>&1 && npx tailwindcss init -p 2>&1)",
+      "Bash(cd /Users/jojofranklin/projects/Phase2_Land/app && npm install class-variance-authority clsx tailwind-merge lucide-react @radix-ui/react-slot @radix-ui/react-separator @radix-ui/react-tabs @radix-ui/react-tooltip 2>&1)",
+      "Bash(cd /Users/jojofranklin/projects/Phase2_Land/app && npm run build 2>&1)",
+      "Bash(cd /Users/jojofranklin/projects/Phase2_Land/app && npm install leaflet react-leaflet 2>&1 | tail -5)",
+      "Bash(cd /Users/jojofranklin/projects/Phase2_Land/app && npm install leaflet react-leaflet --legacy-peer-deps 2>&1 | tail -10)",
+      "Bash(cd /Users/jojofranklin/projects/Phase2_Land/app && npx vite build 2>&1 | tail -20)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\" http://localhost:5173)",
+      "Bash(cd /Users/jojofranklin/projects/Phase2_Land/app && npx vite build --mode development 2>&1 | tail -30)",
+      "Bash(grep -n \"flow === 'review'\\\\|ReviewChatPanel\\\\|Toast\\\\|handleProcessingComplete\\\\|handlePublish\\\\|handleDiscard\" /Users/jojofranklin/projects/Phase2_Land/app/src/components/ImportView.jsx)",
+      "Bash(find /Users/jojofranklin/projects/Phase2_Land -type f \\\\\\( -name \"*.png\" -o -name \"*.jpg\" -o -name \"*.jpeg\" -o -name \"*.webp\" \\\\\\) 2>/dev/null | head -30)",
+      "Bash(cd /Users/jojofranklin/projects/Phase2_Land/app && npm install --save-dev gh-pages 2>&1 | tail -5)",
+      "Bash(npm install:*)"
+    ]
+  }
+}

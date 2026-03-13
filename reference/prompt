@@ -1,0 +1,246 @@
+# Phase2_Land — Interactive Prototype Build Prompt
+
+## Project Overview
+Build a high-fidelity, **non-functional interactive prototype** for **Phase2_Land**, a right-of-way land intelligence application built for state Departments of Transportation. The primary users are right-of-way professionals who need to quickly understand what land their department owns, explore it spatially, and find answers without digging through physical deed records manually.
+
+This is a **prototype for developer handoff** — not a working app. All data is hardcoded/mocked. The goal is to communicate layout, interaction patterns, and design intent clearly enough that devs can build from it.
+
+---
+
+## Reference Materials
+All reference folders live in the project root:
+
+- `/reference/phase2_land-mockups-clean` — Primary layout target. These are the designer's mockups. Treat these as the source of truth for layout intent and panel structure.
+- `/reference/phase2_land-screens-from-prototype-so-far` — What the dev has already built. Understand it, don't duplicate work, but improve on areas called out in this prompt.
+- `/reference/imageland-mockups` — The existing ImageLand app (the base product this branches from). Use this for component patterns, design language, and data structure reference.
+- `/reference/inspiration-mindtrip` — MindTrip (mindtrip.ai/explore). Use this specifically for the chat history slideout navigation behavior and overall map-first exploration feel.
+
+### Figma References
+- ROW Prototype Figma File: https://www.figma.com/design/jBuQ9DURWO08VLm16LFoHO/Deed-Land?node-id=9008-16661&t=h8148Q435WtmLciC-4
+- ImageLand Figma File (design language + components): https://www.figma.com/design/jBuQ9DURWO08VLm16LFoHO/Deed-Land?node-id=8830-60271&t=h8148Q435WtmLciC-1
+
+> Connect to Figma via MCP to inspect exact component names, color variables, text styles, and spacing tokens. Use these directly — do not approximate.
+
+---
+
+## Tech Stack
+- **React** with **shadcn/ui** components
+- **Tailwind CSS** — use only core utility classes
+- **Leaflet.js** — for the map (static/non-interactive in prototype, but rendered)
+- **Arch.js** — reference for the cinematic upload processing animation (see Upload section)
+- All state managed client-side with `useState` / `useReducer`
+- No backend, no localStorage — all mocked data hardcoded in the app
+
+---
+
+## App Structure — Left Navigation (Far Left Icon Rail)
+
+Four icons, vertically stacked on the far left edge. This is the primary app nav.
+
+1. **Dashboard/Grid icon** — App home / overview (conceptual, minimal for now)
+2. **Chat bubble icon** — Opens the Chat History slideout (see below). This is the primary working mode.
+3. **Upload/Plus icon** — Opens the Data Import section
+4. **Folder icon** — Projects (conceptual container — holds multiple chats, shared team members, pinned docs, generated PDFs for a body of work like a highway corridor or county acquisition effort)
+
+At the bottom: User avatar / account.
+
+The vertical label `Phase2_Land` runs along the left edge (rotated), consistent with existing screens.
+
+---
+
+## Section 1: Chat + Map Explore (Primary View)
+
+### Layout
+Three-panel layout:
+- **Left panel** (~320px): Chat interface
+- **Center**: Full map (Leaflet.js, static Oklahoma/Comanche County view with mocked parcel shapes)
+- **Right panel** (~380px, slides in on demand): Property detail panel
+
+### Chat Panel
+- Header: Current chat/job title with dropdown chevron (e.g. "Job 15066 Search")
+- Top right: `Properties (n)` and `Source Docs (n)` pinned count indicators + `...` overflow
+- Empty state shows **Query Suggestion cards** — these should feel like an invitation, not a list. Treat them as interactive prompt starters with a title and subtitle. Examples:
+  - "Find A Deed" / "Show me all the right of way deeds"
+  - "BIA Deeds" / "Find all BIA Deeds in Comanche County"
+  - "Deeds in a Specific Project" / "Show me all deeds in a specific project or job id"
+  - "Grantor/Grantee Search" / "Analyze Grantor/Grantee Owner Data"
+  - "Parcel Search" / "Search by section/township/range or addition lot and block"
+
+#### Chat Messages
+- User messages: right-aligned bubble, muted background
+- LLM responses: left-aligned, no bubble — clean text with a subtle left accent border for the response block
+- **Action chips live inline, directly below the LLM response they belong to** — not as a separate floating ACTIONS element above the conversation. Chips are small pill buttons (e.g. "Highlight 1 parcel", "Open attributes panel", "Measure perimeter")
+- "Thinking..." state: animated, weighted — use a pulsing indicator with staged text that cycles through what the LLM is actually doing (e.g. "Searching deeds...", "Parsing legal descriptions...", "Drawing shapes...")
+
+#### Chat Input
+- Full-width textarea at bottom of panel
+- Mic icon left, Submit button right (dark filled)
+- Placeholder: "Type your message here..."
+
+### Map Toolbar
+The toolbar floats above the map, anchored top-left. It needs a clear visual hierarchy — not a flat row of equal-weight buttons.
+
+**Structure:**
+- **Segmented control** (visually distinct, pill-shaped): `Map | List` toggle — this is a mode switcher, treat it differently from action tools
+- **Separator**
+- **Layers button** — deserves more visual presence than the other tools since it controls the whole map. Distinct pill with icon.
+- **Separator**
+- **Action tools group** (Distance, Area, Export, Select, Group, Groups, Timeline) — icon + label, grouped with subtle internal dividers, secondary visual weight
+
+The entire toolbar should feel like it belongs to the map — floating, slightly elevated with a soft shadow, rounded, backdrop blur. Not a generic nav bar sitting on top of the map.
+
+Active/selected states must be clearly distinguishable for all toolbar items.
+
+### Map
+- Render a static Leaflet map centered on Comanche County, Oklahoma
+- Show mocked parcel polygon shapes in the app's color palette (salmon/red fills with orange highlights for selected)
+- Zoom +/- controls bottom right
+- Mini-map overview bottom right (as seen in ImageLand screens)
+- Clicking a parcel highlights it and opens the right Property panel
+
+### List View (Map Toggle)
+When toggled to List view, the map is replaced by a data table of the same parcels. Each row should answer: **what is this land, who owns it, how big is it.**
+
+Columns:
+- Tract/Job ID
+- Grantor → Grantee
+- Deed Type (Right of Way, Conveyance, Easement, BIA, etc.)
+- Acreage
+- Recorded Date
+- County / Sec / Township / Range
+- Pinned indicator
+
+Pinned items float to the top as a separate group. Rows are clickable and open the same right Property panel.
+
+### Right Property Panel
+Slides in from the right. Does not push the map — overlays it.
+
+Tabs: **Summary | Data | Source Docs**
+
+**Summary tab:**
+- Legal Description (full text block)
+- Property Information (Parcel, State, County, District, Subdivision, Lot Numbers)
+- PLSS Information (PLSS, Quarter/Aliquot, PLSS Lot Numbers)
+- Document Information (table of source doc pages with filename links, then instrument/deed details, book/page, dates, grantors, grantees)
+
+**Data tab:**
+- Raw key/value pairs (uuid, source_file, state, county, district, section, township, range, quarter_aliquot, legal_description, book, page, instrument_type, document_type, deed_type, recorded_date, effective_date, document_id, grantors, grantees, summary, subdivision_name, geometry_source)
+
+**Source Docs tab:**
+- Paginated source document image viewer (e.g. "12 / 131 → 0.001.jpg")
+- Download icon, pin icon per page
+- Scanned deed images rendered full-width in the panel
+- Zoom controls overlay on the image
+
+Panel header: Property title, `...` overflow, pin icon, close X.
+
+---
+
+## Section 2: Chat History Slideout
+
+Triggered by the **chat icon** in the far left icon rail.
+
+**Behavior:** Slides in as a full-height overlay panel from the left, over the existing layout. The map and current view remain visible and dimmed behind it. Does NOT push the layout. Dismisses by clicking outside or a close control. This is the MindTrip pattern — reference `/reference/inspiration-mindtrip` screenshots directly.
+
+**Panel contents:**
+- Search bar at top ("Search chats and jobs...")
+- `+ New Chat` action
+- **Jobs section** (grouped):
+  - Each job item shows: Job name/title, county context as secondary text, last updated timestamp, assigned user initials, pinned doc count badge
+  - Example: "US-62 Comanche County Acquisition" / "Comanche County · Updated 2h ago · jojoF · 3 pinned"
+- **Recent Chats section** (ungrouped, standalone queries):
+  - Chat title, timestamp
+- Active/current chat highlighted
+
+---
+
+## Section 3: Data Import
+
+Triggered by the upload/plus icon in the left nav.
+
+### Layout
+Same two-panel structure as the chat view — left panel for the import flow, right side shows the map (so users can see data appearing as it processes).
+
+### Import Flow
+
+**Step 1 — Upload**
+- Large drag-and-drop zone: "Drag & drop files here / Or click to browse (Max size 1GB)"
+- Browse Files button
+- Accepts PDF, JPG batches
+
+**Step 2 — Confirm**
+- After upload, show a data preview/summary
+- "Yes this looks good!" and "Nope" action buttons
+
+**Step 3 — Processing (THE PHASE2 FLEX MOMENT)**
+
+This is the cinematic processing animation. Reference **Arch.js** for animation approach.
+
+As the data ingests, the upload panel transforms into a staged, sequential reveal of everything Phase2_Land is doing behind the scenes. Think AI "Thinking..." but for an entire pipeline. Each step appears and completes before the next begins:
+
+```
+✦ Receiving files...                          ✓
+✦ Extracting text from deeds...               ✓
+✦ Parsing legal descriptions...               ✓
+✦ Identifying grantors and grantees...        ✓
+✦ Building chain of title graph...            ✓
+✦ Resolving PLSS coordinates...               ✓
+✦ Drawing parcel shapes on map...          [animated]
+✦ Validating geometry...
+✦ Indexing for search...
+✦ Almost there...
+```
+
+Each line animates in with a subtle entrance. Completed steps get a checkmark and fade slightly. The active step pulses. The map on the right should show shapes appearing as the "Drawing parcel shapes" step runs.
+
+Below the processing steps, a subtle message: "This may take a few minutes. Feel free to explore the app — we'll notify you when it's ready."
+
+**Step 4 — Done**
+- Success state with summary: X parcels processed, X shapes drawn, X source docs indexed
+- CTA: "Explore Data" (takes them into the chat/map view with the new data loaded)
+
+### Import History Slideout
+The upload section also has its own slideout (triggered from within the import section) showing all previous imports with:
+- File/job name
+- Status badge: `Processing` (pulsing blue) | `Complete` (green) | `Failed` (red)
+- Timestamp, record count
+- The left nav upload icon should show a badge reflecting active processing status so users know something is running even when they're in the chat/map section
+
+---
+
+## Prototype Navigation (Click-throughs)
+
+Wire up the following click paths:
+
+1. Empty chat → click Query Suggestion card → loads mocked chat with LLM response + action chips + map highlights parcel
+2. Chat icon (left nav) → Chat History slideout opens → click a job → loads that job's chat + map state
+3. Map parcel click → Property panel slides in from right → tab between Summary / Data / Source Docs
+4. Map toolbar List toggle → switches to list view of same data
+5. Upload icon (left nav) → Import section → drag drop zone → confirm → processing animation → done state
+6. Upload icon → slideout showing import history with status badges
+7. Projects icon (left nav) → conceptual projects view (minimal — just enough to show the container concept with a list of projects, each with chat count, member avatars, pinned doc count)
+
+---
+
+## Design Direction
+
+- **Color palette**: Pull exact values from Figma via MCP. Generally: dark navy/charcoal for nav elements, salmon/coral/red for map shapes and primary accents, clean white panels, muted backgrounds.
+- **Typography**: Pull exact text styles from Figma. The `Phase2_Intelligence` / `Phase2_Land` vertical label uses a specific brand treatment — match it.
+- **Component language**: shadcn/ui throughout. Match component variants to what's in the Figma file.
+- **Map shapes**: Use SVG polygons or Leaflet GeoJSON with the salmon/red/orange fill palette from the mockups. The right-of-way corridor shape (elongated strip along a highway) should be the hero shape in the mocked map data.
+- **Overall feel**: Map-first, exploration-oriented. The map is always present, never an afterthought. Panels feel like they float over the map, not beside it. Reference MindTrip for this spatial hierarchy.
+- **Restraint**: Clean, minimal, no over-designed chrome. The data is dense — the UI should get out of the way.
+
+---
+
+## What NOT to Build
+- No real API calls
+- No authentication flow
+- No actual file processing
+- No real map tile interactions beyond basic Leaflet render
+- Do not replicate the dev's current ACTIONS label pattern — fix it per the inline chip spec above
+
+---
+
+## Deliverable
+A single React app, click-through prototype. All screens accessible via the navigation patterns described. Mocked data consistent with the Comanche County / Job 15066 / US-62 corridor dataset shown in the reference screens.
