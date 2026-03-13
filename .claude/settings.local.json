@@ -17,7 +17,8 @@
       "Bash(grep -n \"flow === 'review'\\\\|ReviewChatPanel\\\\|Toast\\\\|handleProcessingComplete\\\\|handlePublish\\\\|handleDiscard\" /Users/jojofranklin/projects/Phase2_Land/app/src/components/ImportView.jsx)",
       "Bash(find /Users/jojofranklin/projects/Phase2_Land -type f \\\\\\( -name \"*.png\" -o -name \"*.jpg\" -o -name \"*.jpeg\" -o -name \"*.webp\" \\\\\\) 2>/dev/null | head -30)",
       "Bash(cd /Users/jojofranklin/projects/Phase2_Land/app && npm install --save-dev gh-pages 2>&1 | tail -5)",
-      "Bash(npm install:*)"
+      "Bash(npm install:*)",
+      "Bash(git add:*)"
     ]
   }
 }
