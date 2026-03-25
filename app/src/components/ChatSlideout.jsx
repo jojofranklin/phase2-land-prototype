@@ -43,7 +43,7 @@ function ChatList({ chats, filter, onSelect, onClose }) {
   )
 }
 
-export default function ChatSlideout({ onClose, onSelect }) {
+export default function ChatSlideout({ onClose, onSelect, onNavigate }) {
   const [expanded, setExpanded] = useState(false)
   const [filter, setFilter] = useState('All')
   const [query, setQuery] = useState('')
@@ -117,7 +117,7 @@ export default function ChatSlideout({ onClose, onSelect }) {
 
         {/* New Chat */}
         <div className="px-3 py-2 border-b border-[#e2e8f0] flex-shrink-0">
-          <button onClick={onClose} className="flex items-center gap-2 w-full px-3 py-2 rounded-lg hover:bg-[#f0f4f8] transition-colors text-[#00233a]">
+          <button onClick={() => { onNavigate?.(); onClose() }} className="flex items-center gap-2 w-full px-3 py-2 rounded-lg hover:bg-[#f0f4f8] transition-colors text-[#00233a]">
             <Plus size={15} />
             <span className="text-sm font-medium">New Chat</span>
           </button>
@@ -127,7 +127,7 @@ export default function ChatSlideout({ onClose, onSelect }) {
         <ChatList
           chats={visibleChats}
           filter={expanded ? filter : 'All'}
-          onSelect={(chat) => { onSelect?.(chat); onClose() }}
+          onSelect={(chat) => { onSelect?.(chat); onNavigate?.(); onClose() }}
         />
       </div>
 

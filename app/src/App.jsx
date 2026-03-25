@@ -3,19 +3,23 @@ import {
   MessageSquare,
   Upload,
   FolderOpen,
+  Search,
   ChevronDown,
   MoreHorizontal,
   Layers,
   Ruler,
   Download,
   MousePointer2,
-  Square,
   Clock,
   Pin,
   Plus,
   Minus,
   PenLine,
   PanelLeftOpen,
+  Map,
+  AlignJustify,
+  Users,
+  FolderPlus,
 } from 'lucide-react'
 import { cn } from './lib/utils'
 import ChatPanel from './components/ChatPanel'
@@ -26,22 +30,18 @@ import ImportView from './components/ImportView'
 import ImportHistorySlideout from './components/ImportHistorySlideout'
 import ParcelListView from './components/ParcelListView'
 import ProjectsView from './components/ProjectsView'
+import ExplorerView from './components/ExplorerView'
+import PinnedPropertiesPanel from './components/PinnedPropertiesPanel'
+import GroupsDropdown from './components/GroupsDropdown'
+import { explorerRows, GROUPS } from './data/mockData'
 
 const NAV_ITEMS = [
-  { id: 'chat', icon: MessageSquare, label: 'Chat' },
-  { id: 'upload', icon: Upload, label: 'Upload' },
-  { id: 'projects', icon: FolderOpen, label: 'Projects' },
+  { id: 'chat',     icon: MessageSquare, label: 'Chat' },
+  { id: 'explorer', icon: Search,        label: 'Explorer' },
+  { id: 'upload',   icon: Upload,        label: 'Upload' },
+  { id: 'projects', icon: FolderOpen,    label: 'Projects' },
 ]
 
-const TOOLBAR_ACTIONS = [
-  { id: 'distance', icon: Ruler, label: 'Distance' },
-  { id: 'area', icon: PenLine, label: 'Area' },
-  { id: 'export', icon: Download, label: 'Export' },
-  { id: 'select', icon: MousePointer2, label: 'Select' },
-  { id: 'group', icon: Square, label: 'Group' },
-  { id: 'groups', icon: Layers, label: 'Groups' },
-  { id: 'timeline', icon: Clock, label: 'Timeline' },
-]
 
 function LeftRail({ activeNav, onNavChange, onChatClick, onUploadClick, isProcessing }) {
   return (
@@ -158,29 +158,37 @@ function TopBarDropdown({ items, onClose }) {
   )
 }
 
-function TopBar({ activeNav, onToggleRight, onOpenImportHistory, onNewProject, propertiesCount = 0, sourceDocsCount = 0, isProcessing, chatTitle, importTitle }) {
+function TopBar({ activeNav, onToggleRight, onOpenPinnedPanel, onOpenImportHistory, onNewProject, propertiesCount = 0, sourceDocsCount = 0, isProcessing, chatTitle, importTitle }) {
   const [dropdownOpen, setDropdownOpen] = useState(false)
+
+  const isExplorer = activeNav === 'explorer'
 
   const title = activeNav === 'upload' ? importTitle
     : activeNav === 'projects' ? 'Projects'
+    : activeNav === 'explorer' ? 'Explorer'
     : chatTitle
 
   const jumpItems = activeNav === 'upload' ? IMPORT_JUMP_ITEMS
     : activeNav === 'projects' ? PROJECT_JUMP_ITEMS
+    : activeNav === 'explorer' ? []
     : CHAT_JUMP_ITEMS
 
   return (
     <div className="h-12 flex items-center justify-between px-4 bg-white border-b border-border flex-shrink-0 relative">
       {/* Left: contextual title + dropdown */}
       <div className="relative">
-        <button
-          onClick={() => setDropdownOpen(v => !v)}
-          className="flex items-center gap-1.5 text-primary font-semibold text-sm hover:opacity-70 transition-opacity"
-        >
-          {title}
-          <ChevronDown size={15} className={cn('text-muted-foreground transition-transform', dropdownOpen && 'rotate-180')} />
-        </button>
-        {dropdownOpen && (
+        {isExplorer ? (
+          <span className="font-semibold text-sm text-primary">{title}</span>
+        ) : (
+          <button
+            onClick={() => setDropdownOpen(v => !v)}
+            className="flex items-center gap-1.5 text-primary font-semibold text-sm hover:opacity-70 transition-opacity"
+          >
+            {title}
+            <ChevronDown size={15} className={cn('text-muted-foreground transition-transform', dropdownOpen && 'rotate-180')} />
+          </button>
+        )}
+        {dropdownOpen && !isExplorer && (
           <>
             <div className="fixed inset-0 z-40" onClick={() => setDropdownOpen(false)} />
             <TopBarDropdown items={jumpItems} onClose={() => setDropdownOpen(false)} />
@@ -194,7 +202,7 @@ function TopBar({ activeNav, onToggleRight, onOpenImportHistory, onNewProject, p
         {activeNav === 'chat' && (
           <>
             <button
-              onClick={onToggleRight}
+              onClick={onOpenPinnedPanel}
               className="flex items-center gap-1.5 h-9 px-3 rounded-md bg-muted text-xs font-semibold text-[#00233a] hover:bg-border transition-colors"
             >
               <Pin size={13} />
@@ -259,68 +267,107 @@ function TopBar({ activeNav, onToggleRight, onOpenImportHistory, onNewProject, p
   )
 }
 
-function MapToolbar({ mapMode, onMapModeChange, activeTools, onToolToggle, chatCollapsed, onShowChat }) {
+function ToolBtn({ icon: Icon, label, active, onClick, badge }) {
   return (
-    <div className="absolute top-3 left-3 z-10 flex items-center bg-white border border-[#e2e8f0] rounded-xl shadow-md px-2 py-1.5 gap-1.5">
-      {/* Show chat button — only when panel is collapsed */}
+    <button
+      onClick={onClick}
+      className={cn(
+        'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap',
+        active ? 'bg-[#00233a] text-white' : 'text-[#5a6b7b] hover:bg-[#f0f4f8] hover:text-[#00233a]'
+      )}
+    >
+      <Icon size={13} />
+      {label}
+      {badge > 0 && (
+        <span className={cn('text-[10px] font-bold px-1.5 py-0.5 rounded-full leading-none', active ? 'bg-white text-[#00233a]' : 'bg-[#00233a] text-white')}>
+          {badge}
+        </span>
+      )}
+    </button>
+  )
+}
+
+function Pill({ children }) {
+  return (
+    <div className="bg-white border border-[#e2e8f0] rounded-xl shadow-md flex items-center px-1.5 py-1.5 gap-0.5">
+      {children}
+    </div>
+  )
+}
+
+function MapToolbar({ mapMode, onMapModeChange, activeTools, onToolToggle, chatCollapsed, onShowChat }) {
+  const [showGroups, setShowGroups] = useState(false)
+  const [selectedGroupIds, setSelectedGroupIds] = useState([])
+
+  const handleGroupToggle = (group) => {
+    setSelectedGroupIds(prev =>
+      prev.includes(group.id) ? prev.filter(id => id !== group.id) : [...prev, group.id]
+    )
+  }
+
+  return (
+    <div className="absolute top-3 left-3 z-10 flex items-center gap-2 flex-wrap">
+
+      {/* Chat restore pill — only when collapsed */}
       {chatCollapsed && (
-        <>
+        <Pill>
           <button
             onClick={onShowChat}
             className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#00233a] text-white text-xs font-semibold hover:bg-[#00233a]/90 transition-colors"
-            title="Show chat"
           >
             <PanelLeftOpen size={13} />
             Chat
           </button>
-          <div className="w-px h-5 bg-[#e2e8f0]" />
-        </>
+        </Pill>
       )}
-      {/* Segmented control: Map | List */}
-      <div className="flex items-center bg-[#f0f4f8] rounded-full p-0.5 gap-0">
-        {['Map', 'List'].map((mode) => (
-          <button
-            key={mode}
-            onClick={() => onMapModeChange(mode.toLowerCase())}
-            className={cn(
-              'flex items-center gap-1 px-3 py-1 text-xs font-semibold rounded-full transition-all',
-              mapMode === mode.toLowerCase()
-                ? 'bg-white shadow-sm text-[#00233a]'
-                : 'text-[#5a6b7b] hover:text-[#00233a]'
-            )}
-          >
-            {mode}
-          </button>
-        ))}
-      </div>
 
-      {/* Separator */}
-      <div className="w-px h-5 bg-[#e2e8f0] mx-0.5" />
+      {/* Pill 1: Map/List · Layers · Groups · Timeline */}
+      <Pill>
+        <div className="flex items-center bg-[#f0f4f8] rounded-lg p-0.5 mr-0.5">
+          {[{ mode: 'map', Icon: Map, label: 'Map' }, { mode: 'list', Icon: AlignJustify, label: 'List' }].map(({ mode, Icon, label }) => (
+            <button
+              key={mode}
+              onClick={() => onMapModeChange(mode)}
+              className={cn(
+                'flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-md transition-all',
+                mapMode === mode ? 'bg-white shadow-sm text-[#00233a]' : 'text-[#5a6b7b] hover:text-[#00233a]'
+              )}
+            >
+              <Icon size={12} />
+              {label}
+            </button>
+          ))}
+        </div>
+        <div className="w-px h-5 bg-[#e2e8f0] mx-0.5" />
+        <ToolBtn icon={Layers} label="Layers" active={false} onClick={() => {}} />
+        <div className="relative">
+          <ToolBtn
+            icon={Users}
+            label="Groups"
+            active={selectedGroupIds.length > 0 || showGroups}
+            badge={selectedGroupIds.length}
+            onClick={() => setShowGroups(v => !v)}
+          />
+          {showGroups && (
+            <GroupsDropdown
+              selectedGroupIds={selectedGroupIds}
+              onToggle={handleGroupToggle}
+              onClose={() => setShowGroups(false)}
+            />
+          )}
+        </div>
+      </Pill>
 
-      {/* Layers button — more visual weight */}
-      <button className="flex items-center gap-1.5 bg-[#f0f4f8] hover:bg-[#e2e8f0] px-3 py-1.5 rounded-lg text-xs font-semibold text-[#00233a] transition-colors border border-[#e2e8f0]">
-        <Layers size={13} />
-        Layers
-      </button>
-
-      {/* Separator + Action tools group */}
-      <div className="flex items-center pl-1.5 border-l border-[#e2e8f0] gap-0.5">
-        {TOOLBAR_ACTIONS.map(({ id, icon: Icon, label }) => (
-          <button
-            key={id}
-            onClick={() => onToolToggle(id)}
-            className={cn(
-              'flex items-center gap-1 px-2 py-1 rounded-md text-xs transition-all',
-              activeTools.includes(id)
-                ? 'bg-[#f0f4f8] text-[#00233a] font-semibold'
-                : 'text-[#5a6b7b] hover:bg-[#f0f4f8] hover:text-[#00233a]'
-            )}
-          >
-            <Icon size={12} />
-            {label}
-          </button>
-        ))}
-      </div>
+      {/* Pill 2: Timeline · Select | Distance · Area | Export */}
+      <Pill>
+        <ToolBtn icon={Clock}        label="Timeline" active={activeTools.includes('timeline')} onClick={() => onToolToggle('timeline')} />
+        <ToolBtn icon={MousePointer2} label="Select"  active={activeTools.includes('select')}   onClick={() => onToolToggle('select')} />
+        <div className="w-px h-5 bg-[#e2e8f0] mx-0.5" />
+        <ToolBtn icon={Ruler}    label="Distance" active={activeTools.includes('distance')} onClick={() => onToolToggle('distance')} />
+        <ToolBtn icon={PenLine}  label="Area"     active={activeTools.includes('area')}     onClick={() => onToolToggle('area')} />
+        <div className="w-px h-5 bg-[#e2e8f0] mx-0.5" />
+        <ToolBtn icon={Download} label="Export"   active={activeTools.includes('export')}   onClick={() => onToolToggle('export')} />
+      </Pill>
     </div>
   )
 }
@@ -330,6 +377,8 @@ export default function App() {
   const [mapMode, setMapMode] = useState('map')
   const [activeTools, setActiveTools] = useState([])
   const [showRightPanel, setShowRightPanel] = useState(false)
+  const [showPinnedPanel, setShowPinnedPanel] = useState(false)
+  const [pinnedPanelRow, setPinnedPanelRow] = useState(null)
   const [selectedParcelId, setSelectedParcelId] = useState(null)
   const [showChatSlideout, setShowChatSlideout] = useState(false)
   const [chatCollapsed, setChatCollapsed] = useState(false)
@@ -337,6 +386,8 @@ export default function App() {
   const [activeImportTitle, setActiveImportTitle] = useState('Comanche County Batch 4')
   const [isProcessing, setIsProcessing] = useState(false)
   const [showImportHistory, setShowImportHistory] = useState(false)
+
+  const pinnedRows = explorerRows.filter(r => r.pinned)
 
   const handleToolToggle = (toolId) => {
     setActiveTools((prev) =>
@@ -361,8 +412,10 @@ export default function App() {
         <TopBar
           activeNav={activeNav}
           onToggleRight={() => setShowRightPanel((v) => !v)}
+          onOpenPinnedPanel={() => setShowPinnedPanel(true)}
           onOpenImportHistory={() => setShowImportHistory(true)}
           onNewProject={() => {}}
+          propertiesCount={pinnedRows.length}
           isProcessing={isProcessing}
           chatTitle={activeChatTitle}
           importTitle={activeImportTitle}
@@ -370,7 +423,9 @@ export default function App() {
 
         {/* Content row */}
         <div className="flex flex-1 min-h-0">
-          {activeNav === 'projects' ? (
+          {activeNav === 'explorer' ? (
+            <ExplorerView />
+          ) : activeNav === 'projects' ? (
             <ProjectsView />
           ) : activeNav === 'upload' ? (
             <ImportView
@@ -410,7 +465,8 @@ export default function App() {
                   <div className="flex-1 overflow-hidden flex flex-col pt-[52px]">
                     <ParcelListView
                       onRowClick={(row) => {
-                        setShowRightPanel(true)
+                        setPinnedPanelRow(row)
+                        setShowPinnedPanel(true)
                       }}
                     />
                   </div>
@@ -419,7 +475,8 @@ export default function App() {
                     selectedParcelId={selectedParcelId}
                     onParcelClick={(props, id) => {
                       setSelectedParcelId(id)
-                      setShowRightPanel(true)
+                      setPinnedPanelRow(null)
+                      setShowPinnedPanel(true)
                     }}
                   />
                 )}
@@ -451,6 +508,7 @@ export default function App() {
         <ChatSlideout
           onClose={() => setShowChatSlideout(false)}
           onSelect={(chat) => setActiveChatTitle(chat.title)}
+          onNavigate={() => setActiveNav('chat')}
         />
       )}
 
@@ -460,6 +518,15 @@ export default function App() {
           onClose={() => setShowImportHistory(false)}
           onNewImport={() => { setShowImportHistory(false); setActiveNav('upload') }}
           onSelect={(item) => setActiveImportTitle(item.label)}
+        />
+      )}
+
+      {/* Pinned Properties Panel — top-level overlay */}
+      {showPinnedPanel && (
+        <PinnedPropertiesPanel
+          rows={explorerRows}
+          initialRow={pinnedPanelRow}
+          onClose={() => { setShowPinnedPanel(false); setPinnedPanelRow(null) }}
         />
       )}
     </div>
